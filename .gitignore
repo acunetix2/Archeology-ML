@@ -1,0 +1,31 @@
+# Datasets (too large for git)
+data/
+*.tif
+*.tiff
+
+# Training outputs, caches, model weights
+work_cpu/
+work_gpu/
+work_*/
+*.pt
+*.pth
+*.ckpt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Local editor / agent tooling
+.claude/
+.cursor/
+.kiro/
+.github/
+CLAUDE.md
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
