@@ -1,0 +1,22 @@
+# Google Colab / any CUDA GPU (T4, L4, A100). Inherits default.yaml.
+base: default.yaml
+work_dir: "work_gpu"
+level: 4
+
+model:
+  arch: "UnetPlusPlus"
+  encoder: "tu-convnext_small"
+  encoder_weights: "imagenet"
+  dist_head: true
+
+train:
+  crop: 512
+  batch: 8                      # T4 16 GB; use 16 on L4/A100
+  iters: 20000
+  lr: 3.0e-4
+  amp: true
+  workers: 2
+  val_every: 1000
+
+selftrain:
+  rounds: 2

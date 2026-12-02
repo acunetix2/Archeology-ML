@@ -1,0 +1,31 @@
+# Small, fast settings for a CPU-only machine. Inherits everything else from default.yaml.
+base: default.yaml
+work_dir: "work_cpu"
+level: 8
+
+model:
+  arch: "Unet"
+  encoder: "resnet18"
+  encoder_weights: "imagenet"
+  dist_head: true
+
+train:
+  crop: 256
+  batch: 6
+  iters: 600
+  lr: 5.0e-4
+  warmup: 100
+  amp: false
+  workers: 0
+  val_every: 200
+  loss:
+    cldice_iters: 5
+
+selftrain:
+  rounds: 1
+
+infer:
+  tile: 768
+  overlap: 128
+  tta: true
+  batch: 2

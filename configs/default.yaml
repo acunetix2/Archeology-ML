@@ -1,0 +1,83 @@
+# Archaeological boundary (stone field-wall) segmentation - default config.
+# Paths are relative to the project root.
+
+raster: "data/Engaruka_Farms_P4P_C_EPSG21036 (1).tif"
+work_dir: "work"              # caches, labels, checkpoints, predictions
+
+# Overview level used for everything. Native GSD is 1.56 cm.
+#   level 4 -> 6.3 cm (walls ~8-24 px wide)   recommended on GPU
+#   level 8 -> 12.5 cm (walls ~4-12 px wide)  fast CPU runs
+level: 4
+
+pseudo:
+  sigmas_m: [0.12, 0.20, 0.32]  # ridge filter scales in metres (half-widths of stone lines)
+  background_m: 3.0             # local background removal (metres)
+  pos_quantile: 0.97            # response quantile for confident positive seeds
+  grow_quantile: 0.91           # seeds are grown (hysteresis) into connected response above this
+  neg_quantile: 0.70            # below this response = confident background
+  min_length_m: 2.5             # drop positive blobs shorter than this (mounds, bushes, rocks)
+  max_width_m: 1.2             # mean component width (area / skeleton length); wider = mound, bush, rock pile
+  ignore_band_m: 0.35           # unlabelled ring around positives (label is uncertain there)
+  exg_veg: 0.06                 # excess-green index above this = vegetation (explicit negative)
+  veg_buffer_m: 1.0             # grow vegetation mask to swallow its cast shadow
+  mound_z: 2.2                  # termite mounds: brightness above local background (robust z); null disables
+  mound_area_m2: [0.4, 8.0]
+  mound_max_extent_m: 3.5
+  mound_buffer_m: 2.0           # covers the mound's cast shadow
+
+manual_labels: null           # optional GeoPackage/GeoJSON of digitised wall lines (overrides pseudo-labels)
+manual_line_width_m: 0.7
+manual_aoi: null              # optional polygon(s) where manual labels are complete (outside = pseudo)
+
+split:
+  n_blocks: 5                   # AOI cut into vertical strips; one strip is held out
+  val_block: 2
+  gap_m: 10.0                   # buffer between train and val strips (no leakage through crops)
+
+model:
+  arch: "UnetPlusPlus"          # Unet | UnetPlusPlus | FPN | DeepLabV3Plus | Segformer | UPerNet
+  encoder: "tu-convnext_tiny"   # any timm encoder via "tu-", or smp names such as resnet34
+  encoder_weights: "imagenet"
+  dist_head: true               # auxiliary distance-to-wall regression head
+
+train:
+  crop: 512
+  batch: 12
+  iters: 12000
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  warmup: 300
+  ema: 0.999
+  amp: true
+  workers: 4
+  val_every: 500
+  seed: 0
+  loss:
+    bce: 1.0
+    dice: 1.0
+    cldice: 0.5                 # topology-preserving (centre-line) dice
+    dist: 0.5
+    pos_weight: 2.0
+    cldice_iters: 10
+
+selftrain:
+  rounds: 2
+  iters_frac: 0.5               # student fine-tunes from the teacher for this fraction of train.iters
+  hi: 0.80                      # teacher prob above -> positive
+  lo: 0.20                      # teacher prob below -> negative; between = ignore
+  agree_with_pseudo: false      # if true, only keep teacher positives that are near a pseudo candidate
+
+infer:
+  tile: 1024
+  overlap: 256
+  tta: true                     # flips + 90 degree rotations (8x)
+  batch: 4
+
+vector:
+  threshold: 0.5
+  low_threshold: 0.3            # hysteresis lower threshold
+  min_line_m: 2.0
+  spur_m: 0.8
+  simplify_m: 0.10
+  close_gap_m: 1.2              # bridge small gaps between line ends before polygonising fields
+  min_field_m2: 4.0
